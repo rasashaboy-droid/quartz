@@ -715,6 +715,13 @@
   if (form) {
     const note = form.querySelector("[data-form-note]");
     const check = (el) => {
+      if (el.type === "checkbox") { // consent to the Terms and Privacy Policy
+        const c = el.closest(".consent");
+        c.querySelector(".msg")?.remove();
+        c.classList.toggle("err", !el.checked);
+        if (!el.checked) c.insertAdjacentHTML("beforeend", `<span class="msg">Please accept to continue</span>`);
+        return el.checked;
+      }
       const f = el.closest(".field");
       f.querySelector(".msg")?.remove();
       let msg = "";
@@ -724,12 +731,13 @@
       if (msg) f.insertAdjacentHTML("beforeend", `<span class="msg">${msg}</span>`);
       return !msg;
     };
-    form.querySelectorAll("input[required],textarea[required]").forEach((el) => el.addEventListener("input", () => el.closest(".field").classList.contains("err") && check(el)));
+    const holder = (el) => el.closest(".field") || el.closest(".consent");
+    form.querySelectorAll("input[required],textarea[required]").forEach((el) => el.addEventListener(el.type === "checkbox" ? "change" : "input", () => holder(el).classList.contains("err") && check(el)));
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const fields = [...form.querySelectorAll("input[required],textarea[required]")];
       const ok = fields.map(check).every(Boolean);
-      if (!ok) { fields.find((f) => f.closest(".field").classList.contains("err"))?.focus(); return; }
+      if (!ok) { fields.find((f) => holder(f).classList.contains("err"))?.focus(); return; }
       const data = Object.fromEntries(new FormData(form));
       data.need = new FormData(form).getAll("need").join(", ");
       const btn = form.querySelector("button[type=submit] span");
@@ -743,12 +751,62 @@
         const res = await fetch(FORM_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(data) });
         if (!res.ok) throw new Error(res.status);
         form.classList.add("sent");
-        btn.textContent = "Signal received";
-        note.textContent = "Thank you. We'll reply within one business day.";
+        btn.textContent = "Request sent";
+        note.textContent = "Thank you. Tabatha will reply within 1 business day to book your call.";
       } catch {
-        btn.textContent = "Send signal";
+        btn.textContent = "Launch your project";
         note.textContent = "Couldn't send. Try again, or email us directly.";
       }
     });
+  }
+
+  /* ---------- cookie notice ----------
+     The site sets no tracking or advertising cookies. The only thing stored is the
+     visitor's choice to hide this notice (localStorage, on their device). */
+  (() => {
+    const KEY = "qh-cookie-notice";
+    const seen = () => { try { return localStorage.getItem(KEY) === "ok"; } catch { return false; } };
+    let el = null;
+    function build() {
+      el = document.createElement("div");
+      el.className = "cookie"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Cookie notice");
+      el.innerHTML = `<p class="cookie__k mono"><span>Cookie notice</span><span>No tracking</span></p>
+        <p>This site uses no tracking or advertising cookies. Your browser only remembers that you closed this notice. Details in the <a href="privacy.html#cookies">Privacy Policy</a>.</p>
+        <div class="cookie__row"><button type="button" class="btn btn--ink btn--sm"><span>Got it</span></button></div>`;
+      document.body.appendChild(el);
+      el.querySelector("button").addEventListener("click", () => {
+        try { localStorage.setItem(KEY, "ok"); } catch {}
+        el.classList.remove("on");
+      });
+    }
+    function show() { if (!el) build(); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on"))); }
+    document.querySelectorAll("[data-cookie-open]").forEach((b) => b.addEventListener("click", show));
+    // keep the first screen (offer + CTA) clean: appear after the hero is scrolled past, or after 12 s
+    if (!seen()) {
+      let done = false;
+      const go = () => { if (done) return; done = true; removeEventListener("scroll", onS); show(); };
+      const onS = () => { if (scrollY > innerHeight * 0.6) go(); };
+      addEventListener("scroll", onS, { passive: true });
+      setTimeout(go, 12000);
+    }
+  })();
+
+  /* ---------- hero title: fit the longest line to the column ---------- */
+  const heroTitle = document.querySelector(".hero__title");
+  if (heroTitle && "ResizeObserver" in window) {
+    const body = heroTitle.parentElement;
+    const fit = () => {
+      heroTitle.style.removeProperty("--ht");
+      const spans = [...heroTitle.querySelectorAll(".line > span")];
+      const widest = Math.max(...spans.map((sp) => sp.scrollWidth));
+      const avail = body.clientWidth;
+      if (!widest || !avail) return;
+      const fs = parseFloat(getComputedStyle(heroTitle).fontSize);
+      const target = Math.min(fs * (avail / widest) * 0.98, 260);
+      heroTitle.style.setProperty("--ht", `${target.toFixed(1)}px`);
+    };
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(fit);
+    let lastW = 0;
+    new ResizeObserver(() => { if (body.clientWidth !== lastW) { lastW = body.clientWidth; requestAnimationFrame(fit); } }).observe(body);
   }
 })();
