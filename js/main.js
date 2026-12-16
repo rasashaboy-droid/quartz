@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const FORM_ENDPOINT = ""; // TODO: paste a Formspree / backend URL to receive submissions
+  const FORM_ENDPOINT = ""; // Formspree or backend URL that receives submissions; empty = preview mode, nothing is sent
 
   const PX = 2;
   const BLUE = [27, 71, 232];
@@ -312,11 +312,11 @@
     const sideMax = theme === "dark" ? 0.34 : 0;
     let lastW = 0, lastH = 0;
 
-    function draw() {
+    function draw(force) {
       const r = host.getBoundingClientRect();
       const cw = Math.round(r.width), chh = Math.round(r.height);
       if (!cw || !chh) return;
-      if (cw === lastW && Math.abs(chh - lastH) < 4) return;
+      if (force !== true && cw === lastW && Math.abs(chh - lastH) < 4) return;
       lastW = cw; lastH = chh;
       const W = Math.ceil(cw / PX), H = Math.ceil(chh / PX);
       const pageTop = r.top + scrollY;
@@ -390,7 +390,7 @@
       });
     }
     let tm = 0;
-    const schedule = () => { clearTimeout(tm); tm = setTimeout(draw, 160); };
+    const schedule = () => { clearTimeout(tm); tm = setTimeout(() => draw(), 160); };
     new ResizeObserver(schedule).observe(host);
     return draw;
   }
@@ -423,7 +423,7 @@
   const drawFields = () => fieldDraws.forEach((f, i) => setTimeout(f, i * 30));
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(drawFields, 60));
   // reveal transforms shift text a little; redraw once things have settled
-  addEventListener("load", () => setTimeout(() => { fieldDraws.forEach((f) => f.length === 0 && f()); }, 900));
+  addEventListener("load", () => setTimeout(() => fieldDraws.forEach((f, i) => setTimeout(() => f(true), i * 30)), 900));
 
   /* ---------- jellyfish, rendered in binary ---------- */
   const jellyCv = document.querySelector("[data-jelly]");
@@ -666,15 +666,19 @@
   const toggle = document.querySelector("[data-menu-toggle]");
   const menu = document.querySelector("[data-menu]");
   if (toggle) {
+    const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
     const set = (open) => {
       toggle.setAttribute("aria-expanded", open);
       menu.hidden = !open;
       document.body.style.overflow = open ? "hidden" : "";
       nav.classList.toggle("is-paper", false);
+      if (open) menu.querySelector("a")?.focus({ preventScroll: true });
     };
-    toggle.addEventListener("click", () => set(toggle.getAttribute("aria-expanded") !== "true"));
+    toggle.addEventListener("click", () => set(!isOpen()));
     menu.addEventListener("click", (e) => { if (e.target.closest("a")) set(false); });
-    addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen()) { set(false); toggle.focus(); } });
+    // the menu only exists on small screens: if the window grows past the breakpoint, close it and unlock scrolling
+    matchMedia("(min-width:960px)").addEventListener("change", (e) => { if (e.matches && isOpen()) set(false); });
   }
 
   /* ---------- process track ---------- */
@@ -719,7 +723,7 @@
         const c = el.closest(".consent");
         c.querySelector(".msg")?.remove();
         c.classList.toggle("err", !el.checked);
-        if (!el.checked) c.insertAdjacentHTML("beforeend", `<span class="msg">Please accept to continue</span>`);
+        mark(el, el.checked ? "" : "Please accept to continue", c);
         return el.checked;
       }
       const f = el.closest(".field");
@@ -728,9 +732,17 @@
       if (el.required && !el.value.trim()) msg = "Required";
       else if (el.type === "email" && el.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value)) msg = "Enter a valid email";
       f.classList.toggle("err", !!msg);
-      if (msg) f.insertAdjacentHTML("beforeend", `<span class="msg">${msg}</span>`);
+      mark(el, msg, f);
       return !msg;
     };
+    // error text is tied to its input for screen readers
+    let uid = 0;
+    function mark(el, msg, box) {
+      if (!msg) { el.removeAttribute("aria-invalid"); el.removeAttribute("aria-describedby"); return; }
+      const id = `err-${el.name}-${uid++}`;
+      box.insertAdjacentHTML("beforeend", `<span class="msg" id="${id}">${msg}</span>`);
+      el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", id);
+    }
     const holder = (el) => el.closest(".field") || el.closest(".consent");
     form.querySelectorAll("input[required],textarea[required]").forEach((el) => el.addEventListener(el.type === "checkbox" ? "change" : "input", () => holder(el).classList.contains("err") && check(el)));
     form.addEventListener("submit", async (e) => {
