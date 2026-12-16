@@ -199,7 +199,7 @@ button,input,textarea{font:inherit;color:inherit}
 }
 @media (min-width:1000px){
   .hero__wrap{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-areas:"meta meta" "body crystal" "index index";gap:24px 4vw}
-  .hero__body{align-self:end;padding-bottom:12px}
+  .hero__body{align-self:center}
   .hero__title{font-size:clamp(80px,8.6vw,180px);font-size:var(--ht,15.6cqi)}
   .hero__crystal{align-self:center;width:100%;max-width:clamp(440px,30vw,540px);margin:0 0 0 auto}
 }
@@ -213,21 +213,24 @@ button,input,textarea{font:inherit;color:inherit}
 /* ---------- statement ---------- */
 /* ---------- statement + jellyfish ---------- */
 .statement{padding-block:clamp(96px,14vw,200px) clamp(64px,9vw,120px)}
-.statement__wrap{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"label" "text" "jelly" "cols"}
+.statement__wrap{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"label" "text" "lede" "jelly" "facts"}
 .statement__wrap>.label{grid-area:label}
 .statement__text{grid-area:text;font-size:clamp(30px,5.2vw,76px);line-height:1.02;letter-spacing:-.038em;font-weight:500;max-width:18ch}
 .statement__text em{font-style:normal;font-family:var(--mono);font-weight:500;font-size:.78em;letter-spacing:-.04em;padding:0 .12em;border-bottom:.06em solid currentColor}
-.statement__cols{grid-area:cols;display:grid;gap:24px;max-width:760px}
-.statement__cols p{position:relative;font-size:17px;line-height:1.6;padding:28px 28px 28px 30px;border:1px solid var(--line-on-paper);background:var(--paper)}
-/* a pin holding each note to the sheet */
-.statement__cols p::before{content:"";position:absolute;top:-5px;left:24px;width:9px;height:9px;background:var(--ink);box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--line-on-paper)}
+.statement__lede{grid-area:lede;margin-top:26px;max-width:40ch;font-size:clamp(18px,1.5vw,21px);line-height:1.45;letter-spacing:-.01em}
+/* spec table: four facts read at a glance */
+.facts{grid-area:facts;display:grid;grid-template-columns:1fr 1fr;margin-top:clamp(40px,5vw,64px);border-top:1.5px solid currentColor}
+.fact{padding:22px 20px 24px 0;border-bottom:1px solid var(--line-on-paper)}
+.fact:nth-child(even){padding-left:24px;border-left:1px solid var(--line-on-paper)}
+.fact dt{display:flex;align-items:baseline;font:700 clamp(46px,5.2vw,84px)/.9 var(--sans);letter-spacing:-.05em}
+.fact dt small{margin-left:8px;font:500 13px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.fact dd{margin-top:12px;max-width:24ch;font-size:15px;line-height:1.45;opacity:.82}
 .jelly{grid-area:jelly;position:relative;margin:40px auto 48px;width:min(100%,420px);aspect-ratio:3/4.4}
 .jelly canvas{width:100%;height:100%}
 .jelly figcaption,.core figcaption{position:absolute;left:0;right:0;bottom:-26px;display:flex;justify-content:space-between;font-size:11px;opacity:.7}
-@media (min-width:760px){.statement__cols{grid-template-columns:1fr 1fr;gap:40px}}
 @media (min-width:1000px){
-  .statement__wrap{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);grid-template-areas:"label label" "text jelly" "cols jelly";column-gap:5vw}
-  .statement__cols{margin-top:clamp(56px,7vw,100px);align-self:end}
+  .statement__wrap{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);grid-template-areas:"label label" "text jelly" "lede jelly" "facts jelly";column-gap:5vw}
+  .facts{align-self:end}
   .jelly{margin:-40px 0 0;width:100%;max-width:480px;justify-self:end;align-self:start}
 }
 
@@ -292,15 +295,6 @@ button,input,textarea{font:inherit;color:inherit}
 .card h3{font-size:clamp(28px,3vw,40px);line-height:1;letter-spacing:-.035em;margin-top:auto}
 .card__fit{padding-top:14px;border-top:1px solid var(--line-on-paper)}
 @media (min-width:860px){.cards{grid-template-columns:repeat(3,1fr)}.card{min-height:380px}}
-
-/* ---------- principles ---------- */
-.principles{padding-block:clamp(48px,8vw,100px) clamp(96px,14vw,190px)}
-.rules{display:grid;border-top:1.5px solid currentColor}
-.rule{display:grid;gap:10px;padding:26px 0;border-bottom:1px solid var(--line-on-paper)}
-.rule dt{display:flex;gap:16px;align-items:baseline;font:700 clamp(24px,2.6vw,36px)/1.05 var(--sans);letter-spacing:-.03em}
-.rule dt .mono{font-size:12px;flex:none}
-.rule dd{max-width:44ch;opacity:.85}
-@media (min-width:860px){.rules{grid-template-columns:1fr 1fr;column-gap:48px}.rule{padding:34px 0}}
 
 /* ---------- founder ---------- */
 .founder{padding-block:clamp(40px,6vw,80px) clamp(96px,14vw,190px)}

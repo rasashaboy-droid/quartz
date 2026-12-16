@@ -847,4 +847,21 @@
     new ResizeObserver(() => { measure(); update(); }).observe(document.body);
     measure(); update();
   })();
+
+  /* ---------- facts: numbers count up once when they come into view ---------- */
+  (() => {
+    const nums = [...document.querySelectorAll("[data-count]")].filter((n) => +n.dataset.count > 0);
+    if (!nums.length || reduced) return;
+    const run = (el) => {
+      const to = +el.dataset.count, t0 = performance.now(), D = 1100;
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = Math.round(to * e);
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const cio = new IntersectionObserver((ents) => ents.forEach((en) => { if (en.isIntersecting) { cio.unobserve(en.target); run(en.target); } }), { threshold: 0.6 });
+    nums.forEach((n) => { n.textContent = "0"; cio.observe(n); });
+  })();
 })();
