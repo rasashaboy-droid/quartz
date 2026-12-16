@@ -809,4 +809,42 @@
     let lastW = 0;
     new ResizeObserver(() => { if (body.clientWidth !== lastW) { lastW = body.clientWidth; requestAnimationFrame(fit); } }).observe(body);
   }
+
+  /* ---------- depth gauge: where you are on the page (desktop, fine pointer only) ----------
+     Everything is measured on resize; a scroll frame only moves one mark and swaps one number. */
+  (() => {
+    const secs = [...document.querySelectorAll("[data-gauge]")];
+    if (secs.length < 3 || !matchMedia("(hover:hover) and (pointer:fine)").matches) return;
+    const g = document.createElement("nav");
+    g.className = "gauge"; g.setAttribute("aria-label", "Page sections");
+    g.innerHTML = `<i class="gauge__rail"></i><i class="gauge__ticks"></i><i class="gauge__mark"><span>00%</span></i>` +
+      secs.map((s) => `<a class="gauge__dot" href="#${s.id}"><span>${s.dataset.gauge}</span></a>`).join("");
+    document.body.appendChild(g);
+    const mark = g.querySelector(".gauge__mark"), num = mark.querySelector("span"), dots = [...g.querySelectorAll(".gauge__dot")];
+    const sheets = [...document.querySelectorAll("[data-theme]")];
+    let max = 1, H = 0, tops = [], bands = [], lastPct = -1, lastOn = -1, ticking = false;
+    function measure() {
+      max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+      H = g.clientHeight;
+      tops = secs.map((s) => s.getBoundingClientRect().top + scrollY);
+      tops.forEach((t, i) => { dots[i].style.top = `${(clamp(t / max) * 100).toFixed(2)}%`; });
+      bands = sheets.map((el) => { const r = el.getBoundingClientRect(); return [r.top + scrollY, r.bottom + scrollY, el.dataset.theme]; });
+      lastPct = -1; lastOn = -1;
+    }
+    function update() {
+      ticking = false;
+      const y = scrollY, p = clamp(y / max);
+      mark.style.setProperty("--y", `${(p * H).toFixed(1)}px`);
+      const pct = Math.round(p * 100);
+      if (pct !== lastPct) { lastPct = pct; num.textContent = `${String(pct).padStart(2, "0")}%`; }
+      let on = 0;
+      for (let i = 0; i < tops.length; i++) if (tops[i] <= y + innerHeight * 0.4) on = i;
+      if (on !== lastOn) { if (lastOn >= 0) dots[lastOn].classList.remove("on"); dots[on].classList.add("on"); lastOn = on; }
+      const mid = y + innerHeight / 2, b = bands.find((x) => x[0] <= mid && x[1] > mid);
+      g.classList.toggle("is-paper", !!b && b[2] === "paper");
+    }
+    addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    new ResizeObserver(() => { measure(); update(); }).observe(document.body);
+    measure(); update();
+  })();
 })();
